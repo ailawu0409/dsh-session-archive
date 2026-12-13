@@ -1,6 +1,6 @@
 {
   "name": "dsh-session-archive",
-  "version": "0.1.6",
+  "version": "0.2.0",
   "type": "module",
   "description": "Session archive management in Settings: auto-archive, restore, and permanent delete.",
   "license": "MIT",
@@ -19,7 +19,8 @@
     "session-management"
   ],
   "engines": {
-    "node": ">=22"
+    "node": ">=22",
+    "dsh": "^0.2.2-rc.1 || ^0.3.0-rc.1"
   },
   "scripts": {
     "test": "npm run test:host && npm run test:client",

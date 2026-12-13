@@ -37,7 +37,7 @@ npm test             # run both test scripts
 npm pack --dry-run   # inspect the package file list
 ```
 
-CI runs the check and both test scripts on Ubuntu and Windows with Node.js 22 and 24, plus a separate package-content job on Node.js 24.
+CI runs the check and both test scripts on Ubuntu and Windows with Node.js 22, 24, and 26, plus a separate package-content job on Node.js 24.
 
 ## Architecture
 
@@ -68,14 +68,16 @@ CI runs the check and both test scripts on Ubuntu and Windows with Node.js 22 an
 - Host tests build a fake Cordis context with `boot(options, stateDir)` and use `withStateDir` (`mkdtemp` plus `DSH_PROFILE_DIR`/`DSH_HOME`) for disposable profiles. Add a new `async function testX()` and append it to the `tests` array at the bottom of `test/host.test.mjs`.
 - Client tests load `client.js` through a mocked `window.__ModuleLoader__`, use a minimal `ReactStub`, and assert the strict Remote descriptor, slot registrations, dictionary parity, and the exact `--dsw-*` token set. Pure helpers are exported under `plugin.__test`; update that object and its assertions when helpers change.
 - Add a regression test for every behavior change and bug fix. Never use real sessions, a real DSH profile, production logs, credentials, or personal paths in tests.
+- `testManifestDeclarations()` pins the manifest contract: `name`, `version`, `engines`, `exports`, `files`, the `dsh.bundle` and `dsh.client` blocks, and the package identity in `cordis.patch.yml` and `client.js`. Update it together with any manifest change.
 
 ## Change guidelines
 
 - Keep the package identity `dsh-session-archive` synchronized across `package.json`, `index.js`, `client.js`, `cordis.patch.yml`, `locale/`, and tests.
-- Do not add third-party runtime dependencies or DSH imports to `index.js`. Do not add `engines.dsh` or `@deepseek-ai/dsh*` peer dependencies: the plugin imports no DSH package and must stay installable on hosts older than 0.2.2.
+- Do not add third-party runtime dependencies or DSH imports to `index.js`. Do not add `@deepseek-ai/dsh*` peer dependencies: the plugin imports no DSH package.
+- Declare the verified host line in `engines.dsh` and widen it whenever another release is verified; that range alone decides whether a profile accepts the plugin. Mind the SemVer prerelease rule when typing it: `^0.3.0-rc.1` admits `0.3.0-rc.1` through `0.3.x` releases but not a later prerelease such as `0.3.1-rc.1`, which needs its own comparator.
 - Keep Remote actions, payloads, result shapes, and error codes synchronized between Host, Client, and both test files.
 - Preserve every Host-side safety check for unsafe ids, live sessions, pinned sessions, ambiguous logs, and log identity mismatches. Automatic archiving must remain disabled by default.
-- The plugin targets the DeepSeek Harness 0.2.2 Settings extension points. Do not adopt newer ones (`hoc` slots, `settings.launcher.openSettings`, the `workspace/archive-notice` waterfall, `workspace.picker`, `sidebar.session.action`) without a scoped proposal, tests, and documentation.
+- The plugin targets the DeepSeek Harness 0.3.0-rc.1 Settings extension points while keeping the 0.2.2 contracts its `engines.dsh` range still admits. Do not adopt newer ones (`hoc` slots, `settings.launcher.openSettings`, the `workspace/archive-notice` waterfall, `workspace.picker`, `sidebar.session.action`) without a scoped proposal, tests, and documentation.
 - Keep changes focused; avoid unrelated formatting or refactoring.
 
 ## Data safety

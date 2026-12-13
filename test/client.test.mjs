@@ -166,10 +166,10 @@ assert.ok(icon.children[0].props.d.includes('M1.75 2.75'))
 assert.equal(iconRegistration.component({}).props.width, 16, 'a missing host size falls back to 16')
 assert.equal(iconRegistration.component({ size: 0 }).props.width, 16, 'an invalid host size falls back to 16')
 
-// DeepSeek Harness 0.2.2-rc.5 renders settings.section.icon inline for the
+// DeepSeek Harness 0.3.0-rc.1 renders settings.section.icon inline for the
 // nav row and hands it { size: 16, active }; the shell owns the chrome, so the
 // registration carries nothing but its slot name and the target section id.
-// (Settings slot contracts are byte-identical between rc.3 and rc.5.)
+// (Settings slot contracts are unchanged across the 0.2.2 and 0.3.0 lines.)
 assert.deepEqual(
   Object.keys(iconRegistration.options).sort(),
   ['id', 'name'],
@@ -236,7 +236,8 @@ const clientSource = await readFile(new URL('../client.js', import.meta.url), 'u
 // Every --dsw-* token the plugin styles with must be one the host theme actually
 // defines; an unknown name silently falls back to body text instead of failing.
 // This guard is what caught the undefined --dsw-alias-label-error in 0.1.2.
-// The list below is the dsh-client-ui-theme 0.2.2-rc.5 token set this plugin uses.
+// The list below is every token client.js uses; dsh-client-ui-theme 0.3.0-rc.1
+// defines all of them.
 const CLIENT_TOKENS = [
   '--dsw-alias-bg-layer-1',
   '--dsw-alias-bg-layer-2',

@@ -22,8 +22,8 @@
 
 ## 环境要求
 
-- DeepSeek Harness 桌面版 0.2.2，支持 Profile 插件与设置扩展接口（已在 0.2.2-rc.5 验证）。0.2.2 及以上版本会在设置导航中显示插件自己的图标；更早的版本保留默认图标且不会报错。
-- 本地开发和测试需要 Node.js 22 或更高版本。CI 在 Node.js 22 和 24 上运行，项目没有第三方运行时依赖。
+- DeepSeek Harness 桌面版 0.3.0-rc.1，支持 Profile 插件与设置扩展接口（已在 0.3.0-rc.1 验证）。声明的 `engines.dsh` 范围同时保留 0.2.2-rc.1、后续 0.2.2 版本以及整个 0.3.0 线。0.2.2 及以上版本会在设置导航中显示插件自己的图标；更早的版本保留默认图标且不会报错。
+- 本地开发和测试需要 Node.js 22 或更高版本。CI 在 Node.js 22、24 和 26 上运行，项目没有第三方运行时依赖。DeepSeek Harness 0.3.0-rc.1 本身要求 Node.js `^24.22.3 || >=26.13.1`。
 - 设置界面提供中英文文案；其他界面语言对本插件回退到英文。
 - 只安装一份插件。旧开发版的包名为 `@local/session-archive`，安装前请先移除。
 
@@ -38,7 +38,7 @@ dsh plugin --profile desktop add github:ailawu0409/dsh-session-archive
 重启 DeepSeek Harness，然后打开 **设置 → 归档管理**。如果你使用 `desktop` 以外的 Profile，请将命令中的 `desktop` 统一替换为对应名称。如需安装指定版本，可使用对应标签，例如：
 
 ```sh
-dsh plugin --profile desktop add github:ailawu0409/dsh-session-archive#v0.1.6
+dsh plugin --profile desktop add github:ailawu0409/dsh-session-archive#v0.2.0
 ```
 
 ### 升级
@@ -109,7 +109,7 @@ dsh plugin --profile desktop remove dsh-session-archive
 
 ### 故障排查
 
-- **设置中没有“归档管理”：** 确认插件已安装到当前 Profile，移除旧的 `@local/session-archive` 构建，然后重启 DeepSeek Harness。专用导航图标从 DeepSeek Harness 0.2.2 开始提供；更早的版本使用默认图标。
+- **设置中没有“归档管理”：** 确认插件已安装并在当前 Profile 中启用，运行中的 DeepSeek Harness 版本在包的 `engines.dsh` 范围内（0.2.2-rc.1 及以上），然后移除旧的 `@local/session-archive` 构建并重启 DeepSeek Harness。专用导航图标从 DeepSeek Harness 0.2.2 开始提供；更早的版本使用默认图标。
 - **页面提示“归档管理不可用”：** 插件未能连接到后台服务。刷新页面或重启 DeepSeek Harness，并确认 DeepSeek Harness 版本和 Profile 插件受支持。
 - **自动归档没有运行：** 该功能默认关闭；应用必须正在运行；会话必须早于保留时长，且不能处于运行中、使用中、置顶、空白、有父会话、需要迁移或已归档状态。关闭的持久化会话是正常候选，每次扫描最多处理 50 个会话。
 - **某个会话无法删除：** 置顶和使用中的会话会被拒绝。找不到日志根目录、多个日志目录匹配，或日志头属于其他会话时也会拒绝。只有确认 DSH JSONL 根目录正确时才设置 `sessionLogRoot`，并查看 `plugin-state/session-archive-audit.log` 中记录的结果。
