@@ -14,7 +14,7 @@ A community plugin for DeepSeek Harness that adds an **Archive management** page
 
 - Open **Settings → Archive management** (归档管理) and switch between **Archived sessions** and **Unarchived sessions** on one page.
 - Archive or restore single sessions, whole project groups, or every eligible session in the current view.
-- Automatically archive inactive sessions after a retention period. Automatic archiving is **off by default** and never deletes session data.
+- Automatically archive inactive sessions after a retention period, or choose **Never** to keep automatic archiving off. Automatic archiving is **off by default** and never deletes session data.
 - Skip running, live, pinned, blank, subagent or otherwise parented, migration-required, and already archived sessions during automatic scans. Closed persisted sessions remain normal candidates.
 - Search by session title, id, or project name; filter by project; sort by last update or creation time; collapse or expand project groups.
 - Permanently delete sessions through a confirmation dialog, with session-id and session-log checks before anything is removed.
@@ -38,7 +38,7 @@ dsh plugin --profile desktop add github:ailawu0409/dsh-session-archive
 Restart DeepSeek Harness, then open **Settings → Archive management** (归档管理). If you use a profile other than `desktop`, replace `desktop` consistently in these commands. To install a specific release, use its tag, for example:
 
 ```sh
-dsh plugin --profile desktop add github:ailawu0409/dsh-session-archive#v0.2.0
+dsh plugin --profile desktop add github:ailawu0409/dsh-session-archive#v0.2.1
 ```
 
 ### Upgrade
@@ -66,7 +66,7 @@ Removing the package does not request permanent session deletion. Local settings
 
 ### Automatic archiving
 
-Automatic archiving is **off by default**. Enable it in Settings and choose a retention period. Settings offers 3, 7, 14, and 30 day choices, plus any custom value already stored.
+Automatic archiving is **off by default**. In Settings, the auto-archive control offers **Never**, 3, 7, 14, and 30 day choices, plus any custom value already stored. Choosing **Never** turns automatic archiving off; choosing a day count enables it with that retention period.
 
 The plugin scans only while DeepSeek Harness is running. After automatic archiving is enabled (or at startup when it is already enabled), the first scan runs within about one minute and later scans run every 60 minutes by default. Each scan archives at most 50 sessions.
 
@@ -96,7 +96,7 @@ After a successful deletion the session disappears from both session lists immed
 
 ### Advanced settings
 
-The Settings page intentionally exposes only the auto-archive toggle and retention choices. The other durable settings can be changed by fully quitting DeepSeek Harness, editing `<profile>/plugin-state/session-archive.json`, and restarting the application. The plugin reads this file at startup; edits made while the app is running may be overwritten when Settings saves.
+The Settings page intentionally exposes only the auto-archive choice (**Never** or a retention period). Choosing **Never** stores `autoArchiveEnabled: false` and keeps the last retention value; choosing a period stores `autoArchiveEnabled: true` and that `retentionDays`. The other durable settings can be changed by fully quitting DeepSeek Harness, editing `<profile>/plugin-state/session-archive.json`, and restarting the application. The plugin reads this file at startup; edits made while the app is running may be overwritten when Settings saves.
 
 | Field | Default | Accepted value |
 | --- | --- | --- |
@@ -111,7 +111,7 @@ Malformed JSON falls back to defaults, and invalid individual fields are ignored
 
 - **Settings → Archive management is missing:** confirm the package is installed and enabled in the active profile, that the running DeepSeek Harness version is inside the package's `engines.dsh` range (0.2.2-rc.1 or later), then remove any old `@local/session-archive` build and restart DeepSeek Harness. The dedicated navigation icon appears on DeepSeek Harness 0.2.2 and newer; older versions use the default glyph.
 - **The page says archive management is unavailable:** the plugin could not reach its background service. Refresh the page or restart DeepSeek Harness, and verify that the DeepSeek Harness version and profile plugin are supported.
-- **Automatic archiving does not run:** it is off by default; the app must be running; sessions must be older than the retention period and must not be running, live, pinned, blank, parented, migration-required, or already archived. Closed persisted sessions are valid candidates, and each scan handles at most 50 sessions.
+- **Automatic archiving does not run:** it is set to **Never** by default; the app must be running; sessions must be older than the retention period and must not be running, live, pinned, blank, parented, migration-required, or already archived. Closed persisted sessions are valid candidates, and each scan handles at most 50 sessions.
 - **A session cannot be deleted:** pinned and in-use sessions are refused. The plugin also refuses when no log root can be found, when more than one log directory matches, or when the stored log header belongs to another session. Set `sessionLogRoot` only when you know the correct DSH JSONL root, and inspect `plugin-state/session-archive-audit.log` for the recorded outcome.
 - **A deleted session still appears in the sidebar:** close and reopen Settings, or refresh the session list. If it persists, restart DeepSeek Harness and check the audit log.
 
@@ -119,7 +119,7 @@ Malformed JSON falls back to defaults, and invalid individual fields are ignored
 
 The plugin has no telemetry, analytics, or network requests. Settings and deletion audit records are stored locally in the active DSH profile:
 
-- `plugin-state/session-archive.json` — durable settings: auto-archive toggle, retention days, scan interval, and an optional session-log root override. This file is created when settings are saved.
+- `plugin-state/session-archive.json` — durable settings: the auto-archive choice (`autoArchiveEnabled` and `retentionDays`), scan interval, and an optional session-log root override. This file is created when settings are saved.
 - `plugin-state/session-archive-audit.log` — one JSON line per deletion outcome, rotated at about 1 MiB while keeping one previous generation as `.1`.
 
 Each DSH profile has its own `plugin-state` directory. To locate session logs for deletion, the plugin checks the optional `sessionLogRoot` setting, DSH's JSONL session-log configuration, and the default locations (`$DSH_HOME/sessions`, otherwise `~/.dsh/sessions`). Only existing directories are searched. Session logs remain in DSH's session storage until explicitly deleted. Audit records can contain session IDs and local log paths, so review and redact them before attaching them to a public issue.

@@ -8,7 +8,7 @@
  * from this checkout and cannot resolve dsh's own packages.
  *
  * Responsibilities:
- * - durable UI settings (auto-archive toggle, retention, scan interval, log root);
+ * - durable UI settings (auto-archive choice, retention, scan interval, log root);
  * - the periodic auto-archive scan over the Session Controller's visible rows;
  * - the guarded permanent-delete engine for archived Session logs.
  */

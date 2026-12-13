@@ -60,7 +60,7 @@ CI runs the check and both test scripts on Ubuntu and Windows with Node.js 22, 2
 - All user-facing copy lives in the `zh` and `en` dictionaries in this file, with identical keys. `locale/*.json` is package metadata only.
 - Permanent delete is Host-first: only ids the Host reports as `deleted` or `skipped` leave the page list, a refusal keeps the row and shows the reason, and archive-set reconciliation is read-only. Do not hide rows before the Host confirms them.
 - Service preference: archive prefers `uiWorkspace.archiveSession`, then `workspaces.archiveSession`; unarchive prefers `workspaces.unarchiveSession`, then `uiWorkspace.unarchiveSession`, then the Host `unarchive` action.
-- Settings exposes only the auto-archive toggle and retention choices; `scanIntervalMinutes` and `sessionLogRoot` are advanced Host settings.
+- Settings exposes only the merged auto-archive control (`Never` or a retention period); `scanIntervalMinutes` and `sessionLogRoot` are advanced Host settings.
 
 ## Test expectations
 

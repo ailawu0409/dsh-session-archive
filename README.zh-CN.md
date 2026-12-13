@@ -14,7 +14,7 @@
 
 - 在 **设置 → 归档管理** 中打开插件页面，并在 **已归档的会话** 与 **未归档的会话** 之间切换。
 - 归档或恢复单个会话、整个项目分组，或当前视图中的全部可归档会话。
-- 按保留时长自动归档不活跃会话。自动归档**默认关闭**，且只执行归档，不会删除会话数据。
+- 按保留时长自动归档不活跃会话，或选择**从不**保持自动归档关闭。自动归档**默认关闭**，且只执行归档，不会删除会话数据。
 - 自动扫描会跳过运行中、使用中、置顶、空白、子代理或其他有父会话、需要迁移及已归档的会话；仅处于关闭状态的持久化会话仍是正常候选。
 - 支持按会话标题、id 或项目名称搜索，按项目筛选，按更新时间或创建时间排序，并折叠或展开项目分组。
 - 通过确认对话框永久删除会话，移除前会校验会话 id 与会话日志。
@@ -38,7 +38,7 @@ dsh plugin --profile desktop add github:ailawu0409/dsh-session-archive
 重启 DeepSeek Harness，然后打开 **设置 → 归档管理**。如果你使用 `desktop` 以外的 Profile，请将命令中的 `desktop` 统一替换为对应名称。如需安装指定版本，可使用对应标签，例如：
 
 ```sh
-dsh plugin --profile desktop add github:ailawu0409/dsh-session-archive#v0.2.0
+dsh plugin --profile desktop add github:ailawu0409/dsh-session-archive#v0.2.1
 ```
 
 ### 升级
@@ -66,7 +66,7 @@ dsh plugin --profile desktop remove dsh-session-archive
 
 ### 自动归档
 
-自动归档**默认关闭**。在设置中启用并选择保留时长。界面提供 3、7、14 和 30 天选项，并会保留已存储的自定义值。
+自动归档**默认关闭**。设置中的自动归档选项提供**从不**、3、7、14 和 30 天，并会保留已存储的自定义值。选择**从不**会关闭自动归档；选择某个天数会按该保留时长启用。
 
 插件只在 DeepSeek Harness 运行期间扫描。启用自动归档后（或启动时已启用），首次扫描约在一分钟内执行，之后默认每 60 分钟扫描一次。每次扫描最多归档 50 个会话。
 
@@ -96,7 +96,7 @@ dsh plugin --profile desktop remove dsh-session-archive
 
 ### 高级设置
 
-设置界面只开放自动归档开关和保留时长。修改其他持久化设置时，请完全退出 DeepSeek Harness，编辑 `<profile>/plugin-state/session-archive.json`，然后重新启动应用。插件在启动时读取该文件；应用运行期间所做的修改可能在设置保存时被覆盖。
+设置界面只开放自动归档选项（**从不**或保留时长）。选择**从不**会保存 `autoArchiveEnabled: false` 并保留上次的保留时长；选择某个时长会保存 `autoArchiveEnabled: true` 和该 `retentionDays`。修改其他持久化设置时，请完全退出 DeepSeek Harness，编辑 `<profile>/plugin-state/session-archive.json`，然后重新启动应用。插件在启动时读取该文件；应用运行期间所做的修改可能在设置保存时被覆盖。
 
 | 字段 | 默认值 | 可用值 |
 | --- | --- | --- |
@@ -111,7 +111,7 @@ dsh plugin --profile desktop remove dsh-session-archive
 
 - **设置中没有“归档管理”：** 确认插件已安装并在当前 Profile 中启用，运行中的 DeepSeek Harness 版本在包的 `engines.dsh` 范围内（0.2.2-rc.1 及以上），然后移除旧的 `@local/session-archive` 构建并重启 DeepSeek Harness。专用导航图标从 DeepSeek Harness 0.2.2 开始提供；更早的版本使用默认图标。
 - **页面提示“归档管理不可用”：** 插件未能连接到后台服务。刷新页面或重启 DeepSeek Harness，并确认 DeepSeek Harness 版本和 Profile 插件受支持。
-- **自动归档没有运行：** 该功能默认关闭；应用必须正在运行；会话必须早于保留时长，且不能处于运行中、使用中、置顶、空白、有父会话、需要迁移或已归档状态。关闭的持久化会话是正常候选，每次扫描最多处理 50 个会话。
+- **自动归档没有运行：** 默认值为**从不**；应用必须正在运行；会话必须早于保留时长，且不能处于运行中、使用中、置顶、空白、有父会话、需要迁移或已归档状态。关闭的持久化会话是正常候选，每次扫描最多处理 50 个会话。
 - **某个会话无法删除：** 置顶和使用中的会话会被拒绝。找不到日志根目录、多个日志目录匹配，或日志头属于其他会话时也会拒绝。只有确认 DSH JSONL 根目录正确时才设置 `sessionLogRoot`，并查看 `plugin-state/session-archive-audit.log` 中记录的结果。
 - **删除后侧边栏中仍显示会话：** 关闭并重新打开设置，或刷新会话列表。如果仍然存在，请重启 DeepSeek Harness 并检查审计日志。
 
@@ -119,7 +119,7 @@ dsh plugin --profile desktop remove dsh-session-archive
 
 插件不包含遥测、分析或网络请求。设置和删除审计记录保存在当前 DSH Profile 中：
 
-- `plugin-state/session-archive.json`：持久化设置，包括自动归档开关、保留天数、扫描间隔和可选的会话日志根目录覆盖。首次保存设置时创建该文件。
+- `plugin-state/session-archive.json`：持久化设置，包括自动归档选项（`autoArchiveEnabled` 与 `retentionDays`）、扫描间隔和可选的会话日志根目录覆盖。首次保存设置时创建该文件。
 - `plugin-state/session-archive-audit.log`：每次删除结果写入一行 JSON；约 1 MiB 时轮转，并保留一个旧版本 `.1`。
 
 每个 DSH Profile 都有自己的 `plugin-state` 目录。执行删除时，插件会检查可选的 `sessionLogRoot` 设置、DSH 的 JSONL 会话日志配置，以及默认位置（`$DSH_HOME/sessions`，否则为 `~/.dsh/sessions`），并且只搜索实际存在的目录。除非明确执行永久删除，会话日志仍保留在 DSH 的会话存储中。审计记录可能包含会话 ID 和本地日志路径，附到公开 Issue 前请先检查并脱敏。

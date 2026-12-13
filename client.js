@@ -11,6 +11,7 @@ window.__ModuleLoader__.load({
     const ALL_PROJECTS = 'all'
     const UNASSIGNED_PROJECT = '__unassigned__'
     const RETENTION_CHOICES = [3, 7, 14, 30]
+    const AUTO_ARCHIVE_NEVER = 'never'
     const SORT_OPTIONS = ['updatedAt', 'createdAt']
     /**
      * Ids per permanent-delete request: well inside the Host's 500-id batch cap
@@ -144,13 +145,37 @@ window.__ModuleLoader__.load({
       sessionLogRoot: null,
     })
 
+    /**
+     * Retention options for the merged auto-archive control: the fixed choices
+     * plus any valid custom value already stored by an advanced settings edit.
+     */
+    function buildRetentionChoices(configuredDays) {
+      const custom = Number.isInteger(configuredDays) && configuredDays > 0 && configuredDays <= 3650
+      const values = custom ? [...RETENTION_CHOICES, configuredDays] : [...RETENTION_CHOICES]
+      return [...new Set(values)].sort((left, right) => left - right)
+    }
+
+    /** Dropdown value of the merged control for one settings snapshot. */
+    function autoArchiveSelectValue(settings) {
+      if (settings?.autoArchiveEnabled !== true) return AUTO_ARCHIVE_NEVER
+      const days = settings?.retentionDays
+      return String(Number.isInteger(days) && days > 0 && days <= 3650 ? days : DEFAULTS.retentionDays)
+    }
+
+    /** Host patch for one select choice; null when the choice is not a valid day count. */
+    function autoArchiveChoicePatch(choice) {
+      if (choice === AUTO_ARCHIVE_NEVER) return { autoArchiveEnabled: false }
+      const days = Number(choice)
+      if (!Number.isInteger(days) || days <= 0 || days > 3650) return null
+      return { autoArchiveEnabled: true, retentionDays: days }
+    }
+
     const zh = {
       nav: '归档管理',
       'page.title': '归档管理',
       'auto.title': '自动归档旧会话',
-      'auto.description': '定时扫描，将最后活动时间超过保留期的会话自动归档；置顶和运行中的会话不受影响。',
-      'retention.title': '归档保留时长',
-      'retention.description': '会话最后更新时间早于该时长后，才会进入自动归档候选。',
+      'auto.description': '定时扫描，将最后活动时间超过所选时长的会话自动归档；选择「从不」关闭自动归档。置顶和运行中的会话不受影响。',
+      'auto.never': '从不',
       'retention.option': '{days} 天后归档',
       'tab.archived': '已归档的会话',
       'tab.unarchived': '未归档的会话',
@@ -233,10 +258,8 @@ window.__ModuleLoader__.load({
       'page.title': 'Archive management',
       'auto.title': 'Auto-archive old sessions',
       'auto.description':
-        'Scans periodically and archives sessions whose last activity is older than the retention period. Pinned and running sessions are not affected.',
-      'retention.title': 'Archive retention',
-      'retention.description':
-        'A session enters the auto-archive candidates only after its last update is older than this period.',
+        'Scans periodically and archives sessions whose last activity is older than the selected period. Choose "Never" to turn automatic archiving off. Pinned and running sessions are not affected.',
+      'auto.never': 'Never',
       'retention.option': 'Archive after {days} days',
       'tab.archived': 'Archived sessions',
       'tab.unarchived': 'Unarchived sessions',
@@ -319,17 +342,10 @@ window.__ModuleLoader__.load({
 .sa-pageTitle{margin:0;font-size:16px;line-height:24px;font-weight:500;color:var(--dsw-alias-label-primary)}
 .sa-card{box-sizing:border-box;border:.5px solid var(--dsw-alias-settings-card-stroke,var(--dsw-alias-border-l1));border-radius:var(--dsw-radius-xl,var(--dsw-radius-lg));background:var(--dsw-alias-settings-card-fill,var(--dsw-alias-bg-layer-1))}
 .sa-rowItem{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:16px}
-.sa-rowItem+.sa-rowItem{border-top:.5px solid var(--dsw-alias-border-l2)}
 .sa-rowText{min-width:0}
 .sa-rowTitleText{font-size:14px;line-height:20px;font-weight:400}
 .sa-rowDesc{margin-top:4px;color:var(--dsw-alias-label-secondary);font-size:12px;line-height:18px}
 .sa-control{display:flex;align-items:center;gap:8px;flex:none}
-.sa-switch{box-sizing:border-box;position:relative;flex:0 0 auto;width:36px;height:20px;padding:2px;border:0;border-radius:999px;corner-shape:round;background:var(--dsw-alias-border-l3);cursor:pointer;transition:background .12s ease}
-.sa-switch[aria-checked=true]{background:var(--dsw-alias-brand-primary)}
-.sa-switch:disabled{cursor:default;opacity:.5}
-.sa-switchThumb{display:block;width:16px;height:16px;border-radius:50%;corner-shape:round;background:var(--dsw-alias-label-primary-foreground);transition:transform .12s ease}
-.sa-switch[aria-checked=false] .sa-switchThumb{background:var(--dsw-alias-switch-thumb)}
-.sa-switch[aria-checked=true] .sa-switchThumb{transform:translate(16px)}
 .sa-trigger{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:4px;max-width:260px;height:28px;padding:0 10px;border:.5px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-sm);background:transparent;color:var(--dsw-alias-label-primary);font:inherit;font-size:12px;line-height:18px;cursor:pointer;white-space:nowrap}
 .sa-trigger:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover)}
 .sa-trigger:disabled{cursor:not-allowed;opacity:.4}
@@ -410,7 +426,7 @@ window.__ModuleLoader__.load({
 .sa-button:disabled{cursor:not-allowed;opacity:.4}
 .sa-primaryDanger{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;height:28px;padding:0 10px;border:none;border-radius:var(--dsw-radius-sm);background:var(--dsw-alias-state-error-primary);color:var(--dsw-alias-label-primary-foreground);font:inherit;font-size:12px;line-height:18px;cursor:pointer}
 .sa-primaryDanger:disabled{cursor:not-allowed;opacity:.4}
-.sa-switch:focus-visible,.sa-trigger:focus-visible,.sa-dangerButton:focus-visible,.sa-secondaryButton:focus-visible,.sa-groupToggle:focus-visible,.sa-iconButton:focus-visible,.sa-outlineButton:focus-visible,.sa-button:focus-visible,.sa-primaryDanger:focus-visible,.sa-option:focus-visible,.sa-menuItem:focus-visible{outline:var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary));outline-offset:2px}
+.sa-trigger:focus-visible,.sa-dangerButton:focus-visible,.sa-secondaryButton:focus-visible,.sa-groupToggle:focus-visible,.sa-iconButton:focus-visible,.sa-outlineButton:focus-visible,.sa-button:focus-visible,.sa-primaryDanger:focus-visible,.sa-option:focus-visible,.sa-menuItem:focus-visible{outline:var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary));outline-offset:2px}
 .sa-popover .sa-option:focus-visible,.sa-popover .sa-menuItem:focus-visible{outline-offset:-2px}
 `
 
@@ -1428,11 +1444,15 @@ window.__ModuleLoader__.load({
       }, [projectId, projectOptions])
 
       const configuredDays = settings.value?.retentionDays
-      const retentionChoices = React.useMemo(() => {
-        const values =
-          Number.isInteger(configuredDays) && configuredDays > 0 ? [...RETENTION_CHOICES, configuredDays] : [...RETENTION_CHOICES]
-        return [...new Set(values)].sort((left, right) => left - right)
-      }, [configuredDays])
+      const retentionChoices = React.useMemo(() => buildRetentionChoices(configuredDays), [configuredDays])
+      const autoArchiveValue = autoArchiveSelectValue(settings.value)
+      const autoArchiveOptions = React.useMemo(
+        () => [
+          { value: AUTO_ARCHIVE_NEVER, label: t('auto.never') },
+          ...retentionChoices.map((days) => ({ value: String(days), label: t('retention.option', { days }) })),
+        ],
+        [retentionChoices, t],
+      )
 
       const sortOptions = React.useMemo(
         () =>
@@ -1444,7 +1464,6 @@ window.__ModuleLoader__.load({
       )
 
       const controlsDisabled = busy || !remoteReady || !settingsReady
-      const autoArchiveEnabled = settings.value?.autoArchiveEnabled === true
 
       const selectTab = (next) => {
         if (next === tab) return
@@ -1581,14 +1600,9 @@ window.__ModuleLoader__.load({
           setBusy(false)
         }
       }
-      const toggleAutoArchive = () => {
-        if (!controlsDisabled) void runSettings(actions.setAutoArchive(!autoArchiveEnabled))
-      }
-      const changeRetention = (value) => {
+      const changeAutoArchive = (choice) => {
         if (controlsDisabled) return
-        const days = Number(value)
-        if (!Number.isInteger(days) || days <= 0) return
-        void runSettings(actions.setRetentionDays(days))
+        void runSettings(actions.setAutoArchiveChoice(choice))
       }
 
       const toggleGroup = (key) => {
@@ -1798,42 +1812,12 @@ window.__ModuleLoader__.load({
             h(
               'div',
               { className: 'sa-control' },
-              h(
-                'button',
-                {
-                  type: 'button',
-                  role: 'switch',
-                  'aria-checked': autoArchiveEnabled ? 'true' : 'false',
-                  'aria-label': t('auto.title'),
-                  className: 'sa-switch',
-                  disabled: controlsDisabled,
-                  onClick: toggleAutoArchive,
-                },
-                h('span', { className: 'sa-switchThumb' }),
-              ),
-            ),
-          ),
-          h(
-            'div',
-            { className: 'sa-rowItem' },
-            h(
-              'div',
-              { className: 'sa-rowText' },
-              h('div', { className: 'sa-rowTitleText' }, t('retention.title')),
-              h('div', { className: 'sa-rowDesc' }, t('retention.description')),
-            ),
-            h(
-              'div',
-              { className: 'sa-control' },
               h(PopoverSelect, {
-                value: String(configuredDays ?? DEFAULTS.retentionDays),
+                value: autoArchiveValue,
                 disabled: controlsDisabled,
-                ariaLabel: t('retention.title'),
-                onChange: changeRetention,
-                options: retentionChoices.map((days) => ({
-                  value: String(days),
-                  label: t('retention.option', { days }),
-                })),
+                ariaLabel: t('auto.title'),
+                onChange: changeAutoArchive,
+                options: autoArchiveOptions,
               }),
             ),
           ),
@@ -2079,8 +2063,11 @@ window.__ModuleLoader__.load({
       }
 
       const actions = {
-        setAutoArchive: (enabled) => updateSettings({ autoArchiveEnabled: enabled }),
-        setRetentionDays: (days) => updateSettings({ retentionDays: days }),
+        async setAutoArchiveChoice(choice) {
+          const patch = autoArchiveChoicePatch(choice)
+          if (patch === null) return { ok: false, message: t('error.generic') }
+          return updateSettings(patch)
+        },
         sessionMeta: (ids) => callRemote({ action: 'sessionMeta', ids }),
         /**
          * Reconcile this page with the Host's archive set. The DSH Workspace
@@ -2320,6 +2307,10 @@ window.__ModuleLoader__.load({
         filterRows,
         sortRows,
         groupRows,
+        AUTO_ARCHIVE_NEVER,
+        buildRetentionChoices,
+        autoArchiveSelectValue,
+        autoArchiveChoicePatch,
         RETENTION_CHOICES,
         SORT_OPTIONS,
         DELETE_CHUNK_SIZE,

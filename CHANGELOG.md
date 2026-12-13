@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.1] - 2026-12-14
+
+### Changed
+
+- Settings merges the auto-archive toggle and retention selector into one control: choosing **Never** turns automatic archiving off, while 3, 7, 14, or 30 days (or a stored custom value) enables it with that retention period. The Host settings document, validation, and Remote contract are unchanged, so existing profiles keep their configuration without migration.
+
 ## [0.2.0] - 2026-12-13
 
 ### Changed
@@ -88,6 +94,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Automatic archiving is disabled by default.
 - Permanent deletion refuses unsafe IDs and live or pinned sessions.
 
+[0.2.1]: https://github.com/ailawu0409/dsh-session-archive/releases/tag/v0.2.1
 [0.2.0]: https://github.com/ailawu0409/dsh-session-archive/releases/tag/v0.2.0
 [0.1.6]: https://github.com/ailawu0409/dsh-session-archive/releases/tag/v0.1.6
 [0.1.5]: https://github.com/ailawu0409/dsh-session-archive/releases/tag/v0.1.5

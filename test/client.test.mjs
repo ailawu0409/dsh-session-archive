@@ -19,9 +19,11 @@ assert.equal(loaded.id, 'dsh-session-archive', 'client module id matches the pac
 
 const ReactStub = {
   createElement: (type, props, ...children) => ({ type, props: props ?? {}, children }),
-  useState: (value) => [value, () => {}],
+  useState: (value) => [typeof value === 'function' ? value() : value, () => {}],
+  useRef: (initial) => ({ current: initial }),
   useMemo: (factory) => factory(),
   useEffect: () => {},
+  useLayoutEffect: () => {},
   Component: class Component {
     constructor(props) {
       this.props = props
@@ -190,8 +192,7 @@ assert.deepEqual(
 )
 
 const injection = registration.options.inject()
-assert.equal(typeof injection.actions.setAutoArchive, 'function')
-assert.equal(typeof injection.actions.setRetentionDays, 'function')
+assert.equal(typeof injection.actions.setAutoArchiveChoice, 'function')
 assert.equal(typeof injection.actions.deleteSessions, 'function')
 assert.equal(typeof injection.actions.unarchiveOne, 'function')
 assert.equal(typeof injection.actions.archiveOne, 'function')
@@ -223,6 +224,68 @@ assert.deepEqual(removedSessionCalls, ['s1', 's2'], 'removal is incremental')
 assert.deepEqual(sessionRefreshCalls, [], 'no full list refresh')
 assert.equal(registration.component.name, 'ArchivedSessionsSection')
 
+// ---- merged auto-archive control: one row, one select, Never included ----
+/** Depth-first walk over the stub's element tree, including array children. */
+function collectElements(node, predicate, out = []) {
+  if (node === null || typeof node !== 'object') return out
+  if (Array.isArray(node)) {
+    for (const child of node) collectElements(child, predicate, out)
+    return out
+  }
+  if (predicate(node)) out.push(node)
+  for (const child of node.children ?? []) collectElements(child, predicate, out)
+  return out
+}
+
+/** Render the settings section with stub slot props; effects stay inert. */
+function renderSettingsView(settingsValue) {
+  const t = (key, params) => (params === undefined ? key : key + JSON.stringify(params))
+  const props = {
+    t,
+    actions: {},
+    useSettings: (selector) => selector({ status: 'ready', value: settingsValue, error: null, remoteReady: true }),
+    useWorkspaces: (selector) => selector({ archivedSessionIds: [], items: [] }),
+    useSessions: (selector) => selector({ byId: {}, ids: [], phase: 'ready' }),
+    useLocale: (selector) => selector({ id: 'zh', revision: 0 }),
+  }
+  const boundaryElement = registration.component(props)
+  const inner = boundaryElement.children[0]
+  return inner.type(inner.props)
+}
+
+const disabledView = renderSettingsView({ autoArchiveEnabled: false, retentionDays: 30 })
+const settingsRows = collectElements(disabledView, (node) => node.props?.className === 'sa-rowItem')
+assert.equal(settingsRows.length, 1, 'the toggle and retention rows are merged into one')
+const mergedSelects = collectElements(
+  settingsRows[0],
+  (node) => Array.isArray(node.props?.options) && typeof node.props?.onChange === 'function',
+)
+assert.equal(mergedSelects.length, 1, 'the merged row has exactly one select')
+assert.equal(mergedSelects[0].props.value, 'never', 'a disabled auto-archive shows Never')
+assert.deepEqual(
+  mergedSelects[0].props.options.map((option) => option.value),
+  ['never', '3', '7', '14', '30'],
+  'Never comes first, then the shipped retention choices',
+)
+assert.equal(mergedSelects[0].props.options[0].label, 'auto.never')
+assert.deepEqual(
+  collectElements(disabledView, (node) => node.props?.className === 'sa-switch'),
+  [],
+  'the switch is gone',
+)
+
+const enabledView = renderSettingsView({ autoArchiveEnabled: true, retentionDays: 45 })
+const enabledSelects = collectElements(
+  collectElements(enabledView, (node) => node.props?.className === 'sa-rowItem')[0],
+  (node) => Array.isArray(node.props?.options) && typeof node.props?.onChange === 'function',
+)
+assert.equal(enabledSelects[0].props.value, '45', 'a stored custom retention is selected')
+assert.deepEqual(
+  enabledSelects[0].props.options.map((option) => option.value),
+  ['never', '3', '7', '14', '30', '45'],
+  'the stored custom value stays available',
+)
+
 assert.equal(localeRegistrations.length, 1)
 assert.equal(localeRegistrations[0].namespace, 'session-archive')
 assert.deepEqual(Object.keys(localeRegistrations[0].dictionaries).sort(), ['en', 'zh'])
@@ -246,7 +309,6 @@ const CLIENT_TOKENS = [
   '--dsw-alias-border-l2',
   '--dsw-alias-border-l3',
   '--dsw-alias-border-l4',
-  '--dsw-alias-brand-primary',
   '--dsw-alias-interactive-bg-active',
   '--dsw-alias-interactive-bg-hover',
   '--dsw-alias-interactive-bg-hover-danger',
@@ -261,7 +323,6 @@ const CLIENT_TOKENS = [
   '--dsw-alias-state-business-primary',
   '--dsw-alias-state-error-primary',
   '--dsw-alias-state-success-primary',
-  '--dsw-alias-switch-thumb',
   '--dsw-elevation-panel',
   '--dsw-elevation-prominent',
   '--dsw-elevation-soft',
@@ -409,6 +470,10 @@ const {
   filterRows,
   sortRows,
   groupRows,
+  AUTO_ARCHIVE_NEVER,
+  buildRetentionChoices,
+  autoArchiveSelectValue,
+  autoArchiveChoicePatch,
   RETENTION_CHOICES,
   SORT_OPTIONS,
   DELETE_CHUNK_SIZE,
@@ -416,6 +481,24 @@ const {
 assert.deepEqual(RETENTION_CHOICES, [3, 7, 14, 30])
 assert.deepEqual(SORT_OPTIONS, ['updatedAt', 'createdAt'])
 assert.ok(DELETE_CHUNK_SIZE > 0 && DELETE_CHUNK_SIZE <= 500, 'the Client chunk stays inside the Host batch cap')
+
+// The merged select maps Never to "off" and a day count to an atomic enable+retention patch.
+assert.equal(AUTO_ARCHIVE_NEVER, 'never')
+assert.deepEqual(buildRetentionChoices(undefined), [3, 7, 14, 30])
+assert.deepEqual(buildRetentionChoices(14), [3, 7, 14, 30], 'a shipped choice is not duplicated')
+assert.deepEqual(buildRetentionChoices(45), [3, 7, 14, 30, 45], 'a stored custom value is kept and sorted')
+assert.deepEqual(buildRetentionChoices(5000), [3, 7, 14, 30], 'a value outside the Host range is ignored')
+assert.deepEqual(buildRetentionChoices(0), [3, 7, 14, 30])
+assert.equal(autoArchiveSelectValue({ autoArchiveEnabled: false, retentionDays: 30 }), 'never')
+assert.equal(autoArchiveSelectValue({ autoArchiveEnabled: true, retentionDays: 14 }), '14')
+assert.equal(autoArchiveSelectValue({ autoArchiveEnabled: true, retentionDays: 45 }), '45')
+assert.equal(autoArchiveSelectValue({ autoArchiveEnabled: true }), '30', 'a missing retention falls back to the default')
+assert.equal(autoArchiveSelectValue({ autoArchiveEnabled: true, retentionDays: 5000 }), '30')
+assert.deepEqual(autoArchiveChoicePatch(AUTO_ARCHIVE_NEVER), { autoArchiveEnabled: false })
+assert.deepEqual(autoArchiveChoicePatch('7'), { autoArchiveEnabled: true, retentionDays: 7 })
+assert.equal(autoArchiveChoicePatch('0'), null)
+assert.equal(autoArchiveChoicePatch('3651'), null)
+assert.equal(autoArchiveChoicePatch('abc'), null)
 
 const workspaceSnapshot = {
   archivedSessionIds: ['s1', 's2', 's3'],
@@ -832,6 +915,75 @@ assert.equal(unknownStateOutcome.ok, false, 'an old Host without the state actio
 
 const emptyReconcile = await reconcileHarness().actions.reconcileArchive([])
 assert.deepEqual(emptyReconcile.value.removed, [])
+
+// ---- merged auto-archive action sends one atomic settings patch ----
+function settingsHarness(initial = {}) {
+  const commands = []
+  const registrations = []
+  const harnessCtx = {
+    ...ctx,
+    locale: fallbackLocale,
+    get(name) {
+      if (name === 'remote.sessionArchive') {
+        return {
+          async command(request) {
+            commands.push(request)
+            if (request.action === 'getSettings') {
+              return { ok: true, value: { settings: { autoArchiveEnabled: false, retentionDays: 30, ...initial } } }
+            }
+            if (request.action === 'setSettings') {
+              return {
+                ok: true,
+                value: { settings: { autoArchiveEnabled: false, retentionDays: 30, ...initial, ...request.settings } },
+              }
+            }
+            return { ok: true, value: {} }
+          },
+        }
+      }
+      return undefined
+    },
+    slots: {
+      inject(key, callback) {
+        callback()
+        return () => {}
+      },
+      register(entry, component) {
+        registrations.push({ options: entry, component })
+        return () => {}
+      },
+    },
+  }
+  plugin.apply(harnessCtx)
+  return { commands, registrations }
+}
+
+const mergedSettings = settingsHarness()
+await new Promise((resolve) => setTimeout(resolve, 0))
+const mergedActions = mergedSettings.registrations[0].options.inject().actions
+const neverChoice = await mergedActions.setAutoArchiveChoice('never')
+assert.equal(neverChoice.ok, true)
+assert.deepEqual(
+  mergedSettings.commands.filter((request) => request.action === 'setSettings').at(-1).settings,
+  { autoArchiveEnabled: false },
+  'Never only turns automatic archiving off and keeps the stored retention',
+)
+const enabledChoice = await mergedActions.setAutoArchiveChoice('14')
+assert.equal(enabledChoice.ok, true)
+const settingsCalls = mergedSettings.commands.filter((request) => request.action === 'setSettings')
+assert.equal(settingsCalls.length, 2, 'one setSettings call per choice, not two')
+assert.deepEqual(
+  settingsCalls.at(-1).settings,
+  { autoArchiveEnabled: true, retentionDays: 14 },
+  'choosing a period enables archiving and stores the period atomically',
+)
+const invalidChoice = await mergedActions.setAutoArchiveChoice('abc')
+assert.equal(invalidChoice.ok, false, 'an invalid choice is refused locally')
+assert.equal(
+  mergedSettings.commands.filter((request) => request.action === 'setSettings').length,
+  2,
+  'an invalid choice never reaches the Host',
+)
 
 // Older hosts expose no incremental session removal: that is a no-op, not a
 // failure that used to trigger a full Session-list refresh after every delete.
