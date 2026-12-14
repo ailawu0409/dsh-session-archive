@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.2] - 2026-12-14
+
+### Changed
+
+- Verified DeepSeek Harness 0.3.0-rc.2. The rc.1-to-rc.2 upgrade guide only moves Computer use from an optional bundle to a built-in profile setting, which this plugin does not use. The Settings slots, Remote/Typert registration, Workspace registry, Session list/persistence/query, Config Editor/Loader values, JSONL layout, and design tokens the plugin relies on are unchanged, so no runtime or data migration is required.
+- The existing `engines.dsh` range (`^0.2.2-rc.1 || ^0.3.0-rc.1`) already admits 0.3.0-rc.2, so the supported host range is unchanged. The package version, documentation, and source/test notes now identify rc.2 as the verified host.
+
 ## [0.2.1] - 2026-12-14
 
 ### Changed
@@ -94,6 +101,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Automatic archiving is disabled by default.
 - Permanent deletion refuses unsafe IDs and live or pinned sessions.
 
+[0.2.2]: https://github.com/ailawu0409/dsh-session-archive/releases/tag/v0.2.2
 [0.2.1]: https://github.com/ailawu0409/dsh-session-archive/releases/tag/v0.2.1
 [0.2.0]: https://github.com/ailawu0409/dsh-session-archive/releases/tag/v0.2.0
 [0.1.6]: https://github.com/ailawu0409/dsh-session-archive/releases/tag/v0.1.6
