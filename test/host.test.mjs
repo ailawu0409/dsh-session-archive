@@ -28,7 +28,7 @@ function boot(options, stateDir) {
     async archiveSession(id) {
       calls.archive.push(id)
       if (Array.isArray(options.failArchive) && options.failArchive.includes(id)) {
-        // DeepSeek Harness 0.3.0-rc.2 reports refused archive admission
+        // DeepSeek Harness 0.3.0-rc.3 reports refused archive admission
         // for work that is still running as this structured Remote error.
         const error = new Error('workspace/session-active: the session is running work')
         error.code = 'workspace/session-active'
@@ -196,7 +196,7 @@ async function testScanDryRunFilters() {
       async list() {
         return {
           items: [
-            // DeepSeek Harness 0.3.0-rc.2 reports every persisted Session
+            // DeepSeek Harness 0.3.0-rc.3 reports every persisted Session
             // without a live Agent as `agentAvailable: false`; that is the
             // normal state of an auto-archive candidate, not an exclusion.
             { sessionId: 'session-old', updatedAt: now - 40 * day, running: false, blank: false, agentAvailable: false, formatStatus: 'current' },
@@ -268,7 +268,7 @@ async function testPermanentDelete() {
     )
     const result = await service.command({ action: 'delete', sessionIds: ['session-test'] })
     assert.deepEqual(result.deleted, ['session-test'])
-    // DeepSeek Harness 0.3.0-rc.2 keeps the same SessionPersistence.open(id,
+    // DeepSeek Harness 0.3.0-rc.3 keeps the same SessionPersistence.open(id,
     // access) contract: identity verification must never take write ownership.
     assert.deepEqual(openCalls, [{ id: 'session-test', access: 'read' }])
     assert.deepEqual(result.skipped, [])
@@ -544,7 +544,7 @@ async function testAuditRotation() {
 }
 
 /**
- * DeepSeek Harness 0.3.0-rc.2 includes an experimental DeepSeek chat import plugin
+ * DeepSeek Harness 0.3.0-rc.3 includes an experimental DeepSeek chat import plugin
  * that writes ordinary Sessions through SessionPersistence.create() with
  * randomUUID ids and attaches them to a Workspace. The archive plugin must keep
  * treating those Sessions as ordinary: readable metadata, normal retention
@@ -636,7 +636,7 @@ async function testRc3ImportedSessionsDelete() {
 }
 
 /**
- * DeepSeek Harness 0.3.0-rc.2 archive admission can refuse a candidate the
+ * DeepSeek Harness 0.3.0-rc.3 archive admission can refuse a candidate the
  * scan read as idle (running work behind the Session). The scan must record that
  * id as an archive failure and keep archiving the rest of the batch.
  */
@@ -697,7 +697,7 @@ async function testManifestDeclarations() {
   const manifest = JSON.parse(await text('package.json'))
   assert.equal(manifest.name, 'dsh-session-archive')
   assert.match(manifest.version, /^\d+\.\d+\.\d+$/)
-  // The rc.1 comparator already admits rc.2; keep the range pinned so a stray
+  // The rc.1 comparator already admits rc.3; keep the range pinned so a stray
   // edit cannot silently narrow or widen the supported host lines.
   assert.deepEqual(manifest.engines, { node: '>=22', dsh: '^0.2.2-rc.1 || ^0.3.0-rc.1' })
   assert.deepEqual(Object.keys(manifest.exports).sort(), ['.', './client', './icon', './locale/*.json'])
