@@ -22,8 +22,8 @@ A community plugin for DeepSeek Harness that adds an **Archive management** page
 
 ## Compatibility
 
-- DeepSeek Harness desktop 0.3.0-rc.3 with profile plugin and Settings extension support (checked against 0.3.0-rc.3). The contracts this plugin uses are unchanged from 0.3.0-rc.2; the declared `engines.dsh` range already admits rc.3 and also keeps 0.2.2-rc.1, later 0.2.2 releases, and the whole 0.3.0 line working. On 0.2.2 and newer the plugin shows its own icon in the Settings navigation; older versions keep the default glyph without errors.
-- Node.js 22 or newer for local development and tests. CI runs Node.js 22, 24, and 26, and there are no third-party runtime dependencies. DeepSeek Harness 0.3.0-rc.3 itself requires Node.js `^24.22.3 || >=26.13.1`.
+- DeepSeek Harness desktop 0.3.0-rc.4 with profile plugin and Settings extension support (checked against 0.3.0-rc.4). The contracts this plugin uses are unchanged from 0.3.0-rc.3; the declared `engines.dsh` range already admits rc.4 and also keeps 0.2.2-rc.1, later 0.2.2 releases, and the whole 0.3.0 line working. On 0.2.2 and newer the plugin shows its own icon in the Settings navigation; older versions keep the default glyph without errors.
+- Node.js 22 or newer for local development and tests. CI runs Node.js 22, 24, and 26, and there are no third-party runtime dependencies. DeepSeek Harness 0.3.0-rc.4 itself requires Node.js `^24.22.3 || >=26.13.1`.
 - The Settings UI is available in English and Chinese; other interface languages fall back to English for this plugin's text.
 - Install only one copy. Older development builds used the package name `@local/session-archive`; remove that build before installing this one.
 
@@ -38,7 +38,7 @@ dsh plugin --profile desktop add github:ailawu0409/dsh-session-archive
 Restart DeepSeek Harness, then open **Settings → Archive management** (归档管理). If you use a profile other than `desktop`, replace `desktop` consistently in these commands. To install a specific release, use its tag, for example:
 
 ```sh
-dsh plugin --profile desktop add github:ailawu0409/dsh-session-archive#v0.2.3
+dsh plugin --profile desktop add github:ailawu0409/dsh-session-archive#v0.2.4
 ```
 
 ### Upgrade

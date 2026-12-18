@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.4] - 2026-12-18
+
+### Changed
+
+- Compatibility checked against DeepSeek Harness 0.3.0-rc.4. The official rc.3-to-rc.4 delta only makes the Bash tool's `description` argument optional and adjusts terminal tool-card presentation, neither of which this plugin uses. The Settings slots, Remote/Typert registration, Workspace registry and client services, Session list/persistence/query, JSONL layout, and design tokens the plugin relies on are unchanged, so no runtime or data migration is required.
+- The existing `engines.dsh` range (`^0.2.2-rc.1 || ^0.3.0-rc.1`) already admits 0.3.0-rc.4, so the supported host range is unchanged. The package version, documentation, and source/test notes now identify rc.4 as the checked host.
+
 ## [0.2.3] - 2026-12-16
 
 ### Changed
@@ -108,6 +115,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Automatic archiving is disabled by default.
 - Permanent deletion refuses unsafe IDs and live or pinned sessions.
 
+[0.2.4]: https://github.com/ailawu0409/dsh-session-archive/releases/tag/v0.2.4
 [0.2.3]: https://github.com/ailawu0409/dsh-session-archive/releases/tag/v0.2.3
 [0.2.2]: https://github.com/ailawu0409/dsh-session-archive/releases/tag/v0.2.2
 [0.2.1]: https://github.com/ailawu0409/dsh-session-archive/releases/tag/v0.2.1
